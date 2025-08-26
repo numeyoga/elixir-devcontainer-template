@@ -1,0 +1,210 @@
+{
+  "name": "Elixir Phoenix Development Environment",
+  
+  // Utilisation de Docker Compose pour une architecture flexible
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  
+  // Fonctionnalités additionnelles installées automatiquement
+  "features": {
+    // Git est essentiel pour le versioning et sera toujours nécessaire
+    "ghcr.io/devcontainers/features/git:1": {
+      "version": "latest"
+    },
+    // GitHub CLI pour faciliter les interactions avec les repos
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "version": "latest"
+    },
+    // Docker-in-Docker pour pouvoir créer des images depuis le conteneur si besoin
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "enableNonRootDocker": true
+    }
+  },
+  
+  // Configuration personnalisée de VSCode
+  "customizations": {
+    "vscode": {
+      // Extensions essentielles pour le développement Elixir/Phoenix
+      "extensions": [
+        // === Support du langage Elixir ===
+        "JakeBecker.elixir-ls",                    // LSP pour Elixir avec autocomplétion et refactoring
+        "pantajoe.vscode-elixir-credo",           // Intégration Credo pour l'analyse statique
+        "florinpatrascu.vscode-elixir-snippets",  // Snippets utiles pour accélérer le développement
+        
+        // === Support Phoenix Framework ===
+        "phoenixframework.phoenix",                // Support des templates HEEX et LiveView
+        "mhutter.phoenix-heex-formatter",         // Formatage des fichiers HEEX
+        
+        // === Outils de base de données ===
+        "ckolkman.vscode-postgres",               // Client PostgreSQL intégré
+        "alexcvzz.vscode-sqlite",                 // Visualiseur SQLite
+        "mtxr.sqltools",                          // Interface SQL générique
+        "mtxr.sqltools-driver-sqlite",            // Driver SQLite pour SQLTools
+        "mtxr.sqltools-driver-pg",                // Driver PostgreSQL pour SQLTools
+        
+        // === Développement Web ===
+        "bradlc.vscode-tailwindcss",              // IntelliSense pour Tailwind CSS
+        "csstools.postcss",                       // Support PostCSS
+        "esbenp.prettier-vscode",                 // Formatage JavaScript/CSS
+        
+        // === Outils de productivité ===
+        "eamodio.gitlens",                        // Visualisation Git avancée
+        "streetsidesoftware.code-spell-checker",  // Vérification orthographique
+        "christian-kohler.path-intellisense",     // Autocomplétion des chemins
+        "mikestead.dotenv",                       // Coloration syntaxique .env
+        "usernamehw.errorlens",                   // Affichage inline des erreurs
+        "gruntfuggly.todo-tree",                  // Gestion des TODO/FIXME
+        
+        // === Tests et qualité ===
+        "hbenl.vscode-test-explorer",             // Interface de tests unifiée
+        "ms-vscode.test-adapter-converter",       // Adaptateur pour les tests
+        
+        // === Documentation ===
+        "yzhang.markdown-all-in-one",             // Support Markdown amélioré
+        "bierner.markdown-mermaid",               // Diagrammes Mermaid dans Markdown
+        
+        // === Conteneurs et DevOps ===
+        "ms-azuretools.vscode-docker",            // Gestion Docker
+        "github.vscode-github-actions"            // Support GitHub Actions
+      ],
+      
+      // Configuration de l'éditeur optimisée pour Elixir
+      "settings": {
+        // === Configuration générale de l'éditeur ===
+        "editor.formatOnSave": true,
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.rulers": [80, 120],
+        "editor.wordWrap": "on",
+        "editor.minimap.enabled": false,
+        "editor.renderWhitespace": "trailing",
+        
+        // === Configuration ElixirLS ===
+        "elixirLS.suggestSpecs": true,            // Suggestions de @spec
+        "elixirLS.fetchDeps": true,               // Récupération auto des dépendances
+        "elixirLS.mixEnv": "dev",                 // Environnement Mix par défaut
+        "elixirLS.dialyzerEnabled": true,         // Analyse statique avec Dialyzer
+        "elixirLS.signatureAfterComplete": true,  // Affichage de la signature après autocomplétion
+        "elixirLS.enableTestLenses": true,        // Lenses pour lancer les tests
+        
+        // === Associations de fichiers ===
+        "files.associations": {
+          "*.heex": "phoenix-heex",
+          "*.leex": "phoenix-heex",
+          "*.eex": "html-eex",
+          "*.exs": "elixir",
+          "*.ex": "elixir"
+        },
+        
+        // === Support Emmet pour les templates ===
+        "emmet.includeLanguages": {
+          "phoenix-heex": "html",
+          "html-eex": "html"
+        },
+        
+        // === Formatage par langage ===
+        "[elixir]": {
+          "editor.defaultFormatter": "JakeBecker.elixir-ls",
+          "editor.formatOnSave": true
+        },
+        "[phoenix-heex]": {
+          "editor.defaultFormatter": "mhutter.phoenix-heex-formatter",
+          "editor.formatOnSave": true
+        },
+        "[javascript]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode"
+        },
+        "[css]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode"
+        },
+        
+        // === Configuration des tests ===
+        "testExplorer.useNativeTesting": true,
+        
+        // === Configuration Git ===
+        "git.autofetch": true,
+        "git.confirmSync": false,
+        
+        // === Exclusions de fichiers ===
+        "files.exclude": {
+          "**/_build": true,
+          "**/deps": true,
+          "**/.elixir_ls": true,
+          "**/cover": true,
+          "**/.fetch": true,
+          "**/.hex": true,
+          "**/.mix": true
+        },
+        
+        // === Configuration de recherche ===
+        "search.exclude": {
+          "**/_build": true,
+          "**/deps": true,
+          "**/cover": true,
+          "**/node_modules": true,
+          "**/.git": true
+        }
+      }
+    }
+  },
+  
+  // Ports à exposer selon la configuration
+  "forwardPorts": [4000, 4001, 5432],
+  
+  // Configuration détaillée des ports
+  "portsAttributes": {
+    "4000": {
+      "label": "Phoenix Server",
+      "onAutoForward": "notify",
+      "protocol": "http"
+    },
+    "4001": {
+      "label": "Phoenix LiveReload",
+      "onAutoForward": "silent",
+      "protocol": "ws"
+    },
+    "5432": {
+      "label": "PostgreSQL Database",
+      "onAutoForward": "silent"
+    }
+  },
+  
+  // Script d'initialisation qui s'adapte au projet
+  "postCreateCommand": ".devcontainer/scripts/post-create.sh",
+  
+  // Script de démarrage optionnel
+  "postStartCommand": ".devcontainer/scripts/post-start.sh",
+  
+  // Variables d'environnement de base
+  "remoteEnv": {
+    "MIX_ENV": "dev",
+    "PHX_HOST": "localhost",
+    // La config de DB sera définie dans le .env du projet
+    "DATABASE_TYPE": "${localEnv:DATABASE_TYPE}",
+    "ENABLE_POSTGRES": "${localEnv:ENABLE_POSTGRES}",
+    "ENABLE_SQLITE": "${localEnv:ENABLE_SQLITE}"
+  },
+  
+  // Utilisateur par défaut (non-root pour la sécurité)
+  "remoteUser": "vscode",
+  
+  // Montages additionnels pour les caches
+  "mounts": [
+    "source=devcontainer-elixir-history,target=/home/vscode/.bash_history,type=volume",
+    "source=devcontainer-elixir-hex,target=/home/vscode/.hex,type=volume",
+    "source=devcontainer-elixir-mix,target=/home/vscode/.mix,type=volume"
+  ],
+  
+  // Personnalisation du terminal
+  "settings": {
+    "terminal.integrated.defaultProfile.linux": "bash",
+    "terminal.integrated.profiles.linux": {
+      "bash": {
+        "path": "/bin/bash",
+        "icon": "terminal-bash"
+      }
+    }
+  }
+}

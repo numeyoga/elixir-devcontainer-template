@@ -1,0 +1,170 @@
+version: '3.8'
+
+services:
+  app:
+    # Construction depuis notre Dockerfile personnalisé
+    build: 
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Permet de personnaliser les versions lors du build
+        ELIXIR_VERSION: ${ELIXIR_VERSION:-1.17}
+        ALPINE_VERSION: ${ALPINE_VERSION:-3.20}
+        NODE_VERSION: ${NODE_VERSION:-20}
+    
+    # Nom du conteneur pour faciliter l'identification
+    container_name: ${PROJECT_NAME:-elixir_phoenix}_app
+    
+    # Volumes pour le code et les caches
+    volumes:
+      # Code source avec cache pour améliorer les performances
+      - ..:/workspace:cached
+      
+      # Caches persistants pour accélérer les builds
+      - elixir-deps:/workspace/deps
+      - elixir-build:/workspace/_build
+      - node-modules:/workspace/assets/node_modules
+      - elixir-plts:/workspace/priv/plts
+      
+      # SQLite : montage du dossier des bases de données si activé
+      - sqlite-data:/workspace/priv/database
+      
+      # Partage du socket Docker pour Docker-in-Docker
+      - /var/run/docker.sock:/var/run/docker.sock
+    
+    # Garder le conteneur actif pour le développement
+    command: sleep infinity
+    
+    # Variables d'environnement pour l'application
+    environment:
+      # === Configuration de la base de données ===
+      DATABASE_TYPE: ${DATABASE_TYPE:-sqlite}
+      ENABLE_POSTGRES: ${ENABLE_POSTGRES:-false}
+      ENABLE_SQLITE: ${ENABLE_SQLITE:-true}
+      
+      # Configuration PostgreSQL (utilisée si ENABLE_POSTGRES=true)
+      DATABASE_URL: ${DATABASE_URL:-postgres://postgres:postgres@db/phoenix_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-phoenix_dev}
+      
+      # Configuration SQLite (utilisée si ENABLE_SQLITE=true)
+      SQLITE_PATH: ${SQLITE_PATH:-/workspace/priv/database/dev.db}
+      
+      # === Configuration Phoenix ===
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-development_secret_key_base_at_least_64_characters_long_for_security}
+      PHX_HOST: ${PHX_HOST:-localhost}
+      PHX_SERVER: ${PHX_SERVER:-true}
+      PORT: ${PORT:-4000}
+      
+      # === Configuration Elixir/OTP ===
+      MIX_ENV: ${MIX_ENV:-dev}
+      POOL_SIZE: ${POOL_SIZE:-10}
+      BEAM_TELEMETRY_ENABLED: ${BEAM_TELEMETRY_ENABLED:-false}
+      
+      # === Configuration Node.js/Assets ===
+      NODE_ENV: ${NODE_ENV:-development}
+      WEBPACK_DEV_SERVER: ${WEBPACK_DEV_SERVER:-true}
+      
+      # === Monitoring et debug ===
+      ENABLE_DEBUG: ${ENABLE_DEBUG:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    
+    # Configuration réseau
+    networks:
+      - phoenix_network
+    
+    # Dépendances conditionnelles
+    depends_on:
+      # PostgreSQL n'est démarré que si activé
+      db:
+        condition: service_started
+    
+    # Limites de ressources pour éviter la surconsommation
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 1G
+
+  # Service PostgreSQL (optionnel, contrôlé par ENABLE_POSTGRES)
+  db:
+    # Image PostgreSQL Alpine pour la légèreté
+    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    
+    # Nom du conteneur
+    container_name: ${PROJECT_NAME:-elixir_phoenix}_db
+    
+    # Profile permet de désactiver ce service si non nécessaire
+    profiles: ${ENABLE_POSTGRES:-false}
+    
+    # Redémarrage automatique sauf si arrêté manuellement
+    restart: unless-stopped
+    
+    # Volumes pour la persistance
+    volumes:
+      # Données PostgreSQL
+      - postgres-data:/var/lib/postgresql/data
+      
+      # Scripts d'initialisation personnalisés
+      - ./scripts/postgres-init:/docker-entrypoint-initdb.d:ro
+    
+    # Configuration PostgreSQL
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-phoenix_dev}
+      
+      # Optimisations pour le développement
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      
+      # Configuration additionnelle PostgreSQL
+      POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-md5}
+      
+      # Paramètres de performance pour le développement
+      POSTGRES_EXTRA_ARGS: "-c shared_buffers=256MB -c max_connections=100"
+    
+    # Ports exposés (seulement si PostgreSQL est activé)
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    
+    # Réseau
+    networks:
+      - phoenix_network
+    
+    # Healthcheck pour vérifier que PostgreSQL est prêt
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+# Configuration des réseaux
+networks:
+  phoenix_network:
+    driver: bridge
+    name: ${PROJECT_NAME:-elixir_phoenix}_network
+
+# Volumes nommés pour la persistance
+volumes:
+  # Volumes Elixir/Phoenix
+  elixir-deps:
+    name: ${PROJECT_NAME:-elixir_phoenix}_deps
+  elixir-build:
+    name: ${PROJECT_NAME:-elixir_phoenix}_build
+  elixir-plts:
+    name: ${PROJECT_NAME:-elixir_phoenix}_plts
+  
+  # Volumes JavaScript/Assets
+  node-modules:
+    name: ${PROJECT_NAME:-elixir_phoenix}_node_modules
+  
+  # Volumes de bases de données
+  postgres-data:
+    name: ${PROJECT_NAME:-elixir_phoenix}_postgres
+  sqlite-data:
+    name: ${PROJECT_NAME:-elixir_phoenix}_sqlite
